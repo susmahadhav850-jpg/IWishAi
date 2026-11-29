@@ -240,7 +240,8 @@ footer{text-align:center;color:#777;font-size:11px;padding:30px}
  .logo{font-size:20px}
  .search{max-width:none}
  .search input{padding:10px;font-size:11px}
- .nav a,.nav .avatar{display:none}
+ .nav a{display:none}
+ .nav .avatar{display:block;cursor:pointer}
  .create-btn{padding:10px;font-size:11px}
  .layout{display:block;padding:10px}
  .sidebar,.rightbar{display:none}
@@ -394,7 +395,16 @@ footer{text-align:center;color:#777;font-size:11px;padding:30px}
   <button class="create-btn"onclick="goToCreatePage()">＋ Create</button>
   <button class="auth-btn" id="authButton">Login</button>
   <span>🔔</span>
-  <img class="avatar" src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100">
+  <img class="avatar"
+  id="myProfileAvatar"
+  src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100"
+  alt="My Profile"
+  role="button"
+  tabindex="0"
+  aria-label="Open my profile"
+  onclick="openMyProfile()"
+  onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openMyProfile();}"
+>
  </nav>
 </header>
 
@@ -1023,6 +1033,30 @@ async function goToCreatePage() {
   window.location.href = "create.html";
 
 }
+  /* ==========================================
+   OPEN MY CREATOR PROFILE
+   ========================================== */
+
+async function openMyProfile() {
+
+  const { data, error } =
+    await supabaseClient.auth.getUser();
+
+  if (error || !data.user) {
+
+    openAuthModal();
+
+    authMessage.textContent =
+      "Please log in to open your profile.";
+
+    return;
+  }
+
+  window.location.href =
+    "profile.html?user=" +
+    encodeURIComponent(data.user.id);
+
+  }
 supabaseClient.auth.onAuthStateChange(
   (_event, session) => {
 
