@@ -400,6 +400,68 @@ body {
     width: 100%;
   }
 }
+  
+  /* ==================================
+   IWISHAI OWNER ACCOUNT BUTTONS
+   ================================== */
+
+.account-actions {
+  display: none;
+  justify-content: center;
+  gap: 14px;
+  margin-top: 22px;
+}
+
+.account-btn {
+  flex: 1;
+  max-width: 250px;
+  min-height: 52px;
+  padding: 13px 20px;
+  border-radius: 30px;
+  color: white;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: .25s ease;
+}
+
+.login-account-btn {
+  background: #21182e;
+  border: 1px solid #7955a3;
+}
+
+.login-account-btn:hover {
+  background: #492568;
+  box-shadow: 0 0 18px #a855f755;
+}
+
+.logout-account-btn {
+  background: linear-gradient(
+    100deg,
+    #241630,
+    #302044
+  );
+  border: 1px solid #a855f7;
+}
+
+.logout-account-btn:hover {
+  box-shadow: 0 0 18px #a855f755;
+}
+
+@media(max-width:600px) {
+
+  .account-actions {
+    gap: 10px;
+  }
+
+  .account-btn {
+    min-height: 48px;
+    padding: 11px 10px;
+    font-size: 13px;
+  }
+
+}
+  
 </style>
 </head>
 
@@ -446,6 +508,32 @@ body {
 
     </div>
 
+        <!-- OWNER ACCOUNT CONTROLS -->
+
+    <div class="account-actions" id="accountActions">
+
+      <button
+        type="button"
+        class="account-btn login-account-btn"
+        id="profileLoginButton"
+        onclick="openProfileLogin()"
+        style="display:none;"
+      >
+         Login
+      </button>
+
+      <button
+        type="button"
+        class="account-btn logout-account-btn"
+        id="profileLogoutButton"
+        onclick="logoutFromProfile()"
+        style="display:none;"
+      >
+         Logout
+      </button>
+
+    </div>
+    
     <div class="joined" id="joinedDate">
       Joined: Loading...
     </div>
@@ -513,6 +601,67 @@ body {
 
 </div>
 
+<!-- ==================================
+     IWISHAI PROFILE LOGIN POPUP
+     ================================== -->
+
+<div class="modal" id="profileAuthModal">
+
+  <div class="modal-box">
+
+    <h2>✦ Welcome Back to IWishAi</h2>
+
+    <p style="color:#aaa;line-height:1.6;margin-bottom:15px;">
+      Log in to your creator account.
+    </p>
+
+    <label for="profileAuthEmail">Email Address</label>
+
+    <input
+      id="profileAuthEmail"
+      type="email"
+      placeholder="Enter your email"
+      autocomplete="email"
+    >
+
+    <label for="profileAuthPassword">Password</label>
+
+    <input
+      id="profileAuthPassword"
+      type="password"
+      placeholder="Enter your password"
+      autocomplete="current-password"
+    >
+
+    <p
+      id="profileAuthMessage"
+      style="color:#c084fc;font-size:13px;margin-top:12px;"
+      aria-live="polite"
+    ></p>
+
+    <div class="modal-actions">
+
+      <button
+        class="cancel-btn"
+        onclick="closeProfileLogin()"
+      >
+        Cancel
+      </button>
+
+      <button
+        class="save-btn"
+        id="profileLoginSubmit"
+        onclick="loginFromProfile()"
+      >
+        Login
+      </button>
+
+    </div>
+
+  </div>
+
+</div>
+  
 <!-- DELETE POST CONFIRMATION POPUP -->
 
 <div class="modal" id="deleteConfirmModal">
@@ -591,6 +740,8 @@ async function loadProfile() {
   profileOwnerId = params.get("user") ||
     currentUser?.id;
 
+  updateAccountControls();
+  
   if (!profileOwnerId) {
     document.getElementById("displayName").textContent =
       "Profile unavailable";
@@ -1172,6 +1323,173 @@ if (!deletedArtwork) {
   }
 }
   
+/* ==================================
+   IWISHAI PROFILE ACCOUNT CONTROLS
+   ================================== */
+
+function updateAccountControls() {
+
+  const actions =
+    document.getElementById("accountActions");
+
+  const loginButton =
+    document.getElementById("profileLoginButton");
+
+  const logoutButton =
+    document.getElementById("profileLogoutButton");
+
+  if (!currentUser) {
+
+    actions.style.display = "flex";
+
+    loginButton.style.display = "inline-flex";
+
+    logoutButton.style.display = "none";
+
+  } else if (
+    profileOwnerId &&
+    currentUser.id === profileOwnerId
+  ) {
+
+    actions.style.display = "flex";
+
+    loginButton.style.display = "none";
+
+    logoutButton.style.display = "inline-flex";
+
+  } else {
+
+    actions.style.display = "none";
+
+  }
+
+}
+
+/* ==================================
+   OPEN LOGIN POPUP
+   ================================== */
+
+function openProfileLogin() {
+
+  document.getElementById("profileAuthMessage").textContent = "";
+
+  document.getElementById("profileAuthModal").style.display = "flex";
+
+}
+
+/* ==================================
+   CLOSE LOGIN POPUP
+   ================================== */
+
+function closeProfileLogin() {
+
+  document.getElementById("profileAuthModal").style.display = "none";
+
+}
+
+/* ==================================
+   LOGIN FROM PROFILE PAGE
+   ================================== */
+
+async function loginFromProfile() {
+
+  const email =
+    document.getElementById("profileAuthEmail").value.trim();
+
+  const password =
+    document.getElementById("profileAuthPassword").value;
+
+  const message =
+    document.getElementById("profileAuthMessage");
+
+  const button =
+    document.getElementById("profileLoginSubmit");
+
+  if (!email || !password) {
+
+    message.textContent = "Enter your email and password.";
+
+    return;
+
+  }
+
+  button.disabled = true;
+
+  button.textContent = "Logging in...";
+
+  message.textContent = "Connecting to your account...";
+
+  try {
+
+    const { data, error } =
+      await supabaseClient.auth.signInWithPassword({
+
+        email: email,
+
+        password: password
+
+      });
+
+    if (error) throw error;
+
+    currentUser = data.user;
+
+    // Open the authenticated owner's profile.
+    window.location.href =
+      "profile.html?user=" +
+      encodeURIComponent(currentUser.id);
+
+  } catch (error) {
+
+    message.textContent = error.message;
+
+  } finally {
+
+    button.disabled = false;
+
+    button.textContent = "Login";
+
+  }
+
+}
+
+/* ==================================
+   LOGOUT FROM PROFILE PAGE
+   ================================== */
+
+async function logoutFromProfile() {
+
+  if (!currentUser || currentUser.id !== profileOwnerId) {
+
+    alert("You cannot log out another creator.");
+
+    return;
+
+  }
+
+  if (!confirm("Are you sure you want to log out?")) {
+    return;
+  }
+
+  const { error } =
+    await supabaseClient.auth.signOut();
+
+  if (error) {
+
+    alert("Logout failed: " + error.message);
+
+    return;
+
+  }
+
+  currentUser = null;
+
+  updateAccountControls();
+
+  alert("You have logged out successfully! 💜");
+
+}
+
 /* ==================================
    START
    ================================== */
