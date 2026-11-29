@@ -641,57 +641,80 @@ footer{text-align:center;color:#777;font-size:11px;padding:30px}
 <body>
 
 <header class="topbar">
- <div class="logo">✦ IWishAi</div>
- <div class="search" id="searchBox">
 
-  <button
-    type="button"
-    class="search-toggle"
-    id="searchToggle"
-    aria-label="Search creators"
-    aria-expanded="false"
-  >
-    <span class="search-glass"></span>
-  </button>
+  <div class="logo">✦ IWishAi</div>
 
-  <div class="search-panel">
+  <!-- SEARCH -->
+  <div class="search" id="searchBox">
 
-    <input
-      id="search"
-      type="search"
-      placeholder="Search creators or @username..."
-      autocomplete="off"
+    <button
+      type="button"
+      class="search-toggle"
+      id="searchToggle"
+      aria-label="Search creators"
+      aria-expanded="false"
     >
+      <span class="search-glass"></span>
+    </button>
 
-    <div id="creatorSuggestions" class="creator-suggestions">
+    <div class="search-panel">
 
-      <p class="suggestion-heading">
-        Find creators on IWishAi
-      </p>
+      <input
+        id="search"
+        type="search"
+        placeholder="Search creators or @username..."
+        autocomplete="off"
+      >
+
+      <div id="creatorSuggestions" class="creator-suggestions">
+        <p class="suggestion-heading">
+          Find creators on IWishAi
+        </p>
+      </div>
 
     </div>
 
   </div>
 
-  </div>
-  
- <nav class="nav">
-  <a href="#explore">Explore</a>
-  <a href="#profiles">Profiles</a>
-  <button class="create-btn"onclick="goToCreatePage()">＋ Create</button>
-  <button class="auth-btn" id="authButton">Login</button>
-  <span>🔔</span>
-  <img class="avatar"
-  id="myProfileAvatar"
-  src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100"
-  alt="My Profile"
-  role="button"
-  tabindex="0"
-  aria-label="Open my profile"
-  onclick="openMyProfile()"
-  onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openMyProfile();}"
->
- </nav>
+  <!-- NAVIGATION -->
+  <nav class="nav">
+
+    <a href="#explore">Explore</a>
+
+    <a href="#profiles">Profiles</a>
+
+    <button
+      class="create-btn"
+      onclick="goToCreatePage()"
+    >
+      ＋ Create
+    </button>
+
+    <!-- NOTIFICATIONS -->
+    <button
+      type="button"
+      class="notification-btn"
+      aria-label="Notifications"
+      title="Notifications"
+    >
+      🔔
+    </button>
+
+    <!-- OWNER PROFILE -->
+    <img
+      class="avatar"
+      id="myProfileAvatar"
+      src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100"
+      alt="My Profile"
+      role="button"
+      tabindex="0"
+      aria-label="Open my profile"
+      onclick="openMyProfile()"
+      onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openMyProfile();}"
+    >
+
+  </nav>
+
 </header>
 
 <div class="layout">
