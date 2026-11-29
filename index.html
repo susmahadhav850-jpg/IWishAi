@@ -1263,7 +1263,6 @@ const authModal = document.getElementById("authModal");
 
 let currentUser = null;
 
-const authButton = document.getElementById("authButton");
 const authMessage = document.getElementById("authMessage");
 
 /* ==========================================
@@ -1281,10 +1280,9 @@ function closeAuthModal() {
 
 async function updateAuthUI() {
 
-  if (!currentUser) {
-    authButton.textContent = "Login";
+  const avatar = document.getElementById("myProfileAvatar");
 
-    const avatar = document.querySelector(".avatar");
+  if (!currentUser) {
 
     if (avatar) {
       avatar.src =
@@ -1293,8 +1291,6 @@ async function updateAuthUI() {
 
     return;
   }
-
-  authButton.textContent = "Logout";
 
   const { data, error } = await supabaseClient
     .from("profiles")
@@ -1306,16 +1302,10 @@ async function updateAuthUI() {
     console.error("Profile loading error:", error);
   }
 
-  if (data) {
-    const avatar = document.querySelector(".avatar");
-
-    if (avatar && data.avatar_url) {
-      avatar.src = data.avatar_url;
-    }
-
-    authButton.textContent =
-      "Logout · " + (data.display_name || data.username);
+  if (avatar && data && data.avatar_url) {
+    avatar.src = data.avatar_url;
   }
+
 }
 
 /* ==========================================
@@ -1451,16 +1441,6 @@ async function signOut() {
 
   alert("You have logged out successfully.");
 }
-
-authButton.addEventListener("click", async () => {
-
-  if (currentUser) {
-    await signOut();
-  } else {
-    openAuthModal();
-  }
-
-});
 
 /* ==========================================
    RESTORE EXISTING LOGIN SESSION
