@@ -541,6 +541,96 @@ footer{text-align:center;color:#777;font-size:11px;padding:30px}
     font-size: 11px;
   }
 }
+
+/* ==========================================
+   CREATOR SEARCH SUGGESTIONS PANEL
+   ========================================== */
+
+.search {
+  position: relative;
+  z-index: 30;
+}
+
+.search-panel {
+  position: absolute;
+  top: 52px;
+  left: 0;
+  width: min(340px, 85vw);
+  padding: 10px;
+  background: #171725;
+  border: 1px solid #68439a;
+  border-radius: 16px;
+  box-shadow: 0 12px 35px #000b, 0 0 18px #a855f733;
+  display: none;
+  max-height: 420px;
+  overflow-y: auto;
+}
+
+.search.open .search-panel {
+  display: block;
+}
+
+.creator-suggestions {
+  display: block;
+}
+
+.suggestion-heading {
+  padding: 9px 10px;
+  color: #c084fc;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.creator-suggestion {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 11px 10px;
+  border: 0;
+  border-radius: 11px;
+  background: transparent;
+  color: white;
+  text-align: left;
+  cursor: pointer;
+}
+
+.creator-suggestion:hover {
+  background: #292039;
+}
+
+.creator-suggestion img {
+  width: 42px;
+  height: 42px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid #a855f7;
+}
+
+.creator-suggestion-info {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.creator-suggestion-info strong {
+  font-size: 13px;
+  color: white;
+}
+
+.creator-suggestion-info span {
+  font-size: 11px;
+  color: #aaa1bd;
+}
+
+.search-empty {
+  padding: 14px 10px;
+  color: #aaa1bd;
+  font-size: 12px;
+}
+
 </style>
 
 <!-- SUPABASE LIBRARY -->
@@ -553,22 +643,36 @@ footer{text-align:center;color:#777;font-size:11px;padding:30px}
 <header class="topbar">
  <div class="logo">✦ IWishAi</div>
  <div class="search" id="searchBox">
+
   <button
     type="button"
     class="search-toggle"
     id="searchToggle"
-    aria-label="Open search"
+    aria-label="Search creators"
     aria-expanded="false"
   >
     <span class="search-glass"></span>
   </button>
 
-  <input
-    id="search"
-    type="search"
-    placeholder="Search artworks, prompts, artists..."
-    autocomplete="off"
-  >
+  <div class="search-panel">
+
+    <input
+      id="search"
+      type="search"
+      placeholder="Search creators or @username..."
+      autocomplete="off"
+    >
+
+    <div id="creatorSuggestions" class="creator-suggestions">
+
+      <p class="suggestion-heading">
+        Find creators on IWishAi
+      </p>
+
+    </div>
+
+  </div>
+
   </div>
   
  <nav class="nav">
@@ -1703,7 +1807,138 @@ searchInput.addEventListener("keydown", event => {
   }
 
 });
-  
+
+/* ==========================================
+   LIVE CREATOR SEARCH — SUPABASE
+   ========================================== */
+
+const creatorSearchInput =
+  document.getElementById("search");
+
+const creatorSuggestions =
+  document.getElementById("creatorSuggestions");
+
+let creatorSearchRequest = 0;
+
+async function searchCreators(searchText) {
+
+  const term = searchText
+    .trim()
+    .replace(/^@/, "")
+    .replace(/[,%()]/g, "");
+
+  creatorSuggestions.innerHTML = "";
+
+  if (!term) {
+    const heading = document.createElement("p");
+    heading.className = "suggestion-heading";
+    heading.textContent = "Find creators on IWishAi";
+    creatorSuggestions.appendChild(heading);
+    return;
+  }
+
+  const requestId = ++creatorSearchRequest;
+
+  const loading = document.createElement("p");
+  loading.className = "search-empty";
+  loading.textContent = "Searching creators...";
+  creatorSuggestions.appendChild(loading);
+
+  try {
+
+    const { data, error } = await supabaseClient
+      .from("profiles")
+      .select("id, username, display_name, avatar_url")
+      .or(
+        `username.ilike.%${term}%,display_name.ilike.%${term}%`
+      )
+      .limit(10);
+
+    if (requestId !== creatorSearchRequest) return;
+
+    if (error) throw error;
+
+    creatorSuggestions.innerHTML = "";
+
+    if (!data || data.length === 0) {
+      const empty = document.createElement("p");
+      empty.className = "search-empty";
+      empty.textContent = "No matching creators found.";
+      creatorSuggestions.appendChild(empty);
+      return;
+    }
+
+    const heading = document.createElement("p");
+    heading.className = "suggestion-heading";
+    heading.textContent = "Creators";
+    creatorSuggestions.appendChild(heading);
+
+    data.forEach(profile => {
+
+      const result = document.createElement("button");
+      result.type = "button";
+      result.className = "creator-suggestion";
+
+      const avatar = document.createElement("img");
+
+      avatar.src = profile.avatar_url ||
+        "https://i.pravatar.cc/100?img=47";
+
+      avatar.alt = "Creator profile picture";
+
+      avatar.onerror = () => {
+        avatar.src = "https://i.pravatar.cc/100?img=47";
+      };
+
+      const info = document.createElement("div");
+      info.className = "creator-suggestion-info";
+
+      const displayName = document.createElement("strong");
+      displayName.textContent =
+        profile.display_name || profile.username || "Creator";
+
+      const username = document.createElement("span");
+      username.textContent =
+        "@" + (profile.username || "creator");
+
+      info.append(displayName, username);
+      result.append(avatar, info);
+
+      result.addEventListener("click", () => {
+
+        window.location.href =
+          "profile.html?user=" +
+          encodeURIComponent(profile.id);
+
+      });
+
+      creatorSuggestions.appendChild(result);
+
+    });
+
+  } catch (error) {
+
+    if (requestId !== creatorSearchRequest) return;
+
+    console.error("Creator search error:", error);
+
+    creatorSuggestions.innerHTML = "";
+
+    const message = document.createElement("p");
+    message.className = "search-empty";
+    message.textContent =
+      "Unable to search creators. Please try again.";
+
+    creatorSuggestions.appendChild(message);
+
+  }
+
+}
+
+creatorSearchInput.addEventListener("input", () => {
+  searchCreators(creatorSearchInput.value);
+});
+ 
 /* ==========================================
    IMAGE PREVIEW
    ========================================== */
