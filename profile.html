@@ -727,6 +727,58 @@ let currentUser = null;
 let profileOwnerId = null;
 let currentProfile = null;
 
+const PROFILE_TURNSTILE_SITE_KEY =
+  "COPY_THE_SAME_SITE_KEY_FROM_INDEX_HTML";
+
+let profileCaptchaToken = null;
+let profileTurnstileWidgetId = null;
+
+function renderProfileTurnstile() {
+  const container =
+    document.getElementById("profileTurnstile");
+
+  if (!window.turnstile) {
+    document.getElementById("profileAuthMessage").textContent =
+      "Security verification is loading. Please try again.";
+    return;
+  }
+
+  if (profileTurnstileWidgetId === null) {
+    profileTurnstileWidgetId = window.turnstile.render(
+      container,
+      {
+        sitekey: PROFILE_TURNSTILE_SITE_KEY,
+
+        callback: token => {
+          profileCaptchaToken = token;
+        },
+
+        "expired-callback": () => {
+          profileCaptchaToken = null;
+        },
+
+        "error-callback": () => {
+          profileCaptchaToken = null;
+        }
+      }
+    );
+  } else {
+    window.turnstile.reset(profileTurnstileWidgetId);
+  }
+
+  profileCaptchaToken = null;
+}
+
+function resetProfileTurnstile() {
+  profileCaptchaToken = null;
+
+  if (
+    window.turnstile &&
+    profileTurnstileWidgetId !== null
+  ) {
+    window.turnstile.reset(profileTurnstileWidgetId);
+  }
+}
 
 /* ==================================
    LOAD CREATOR PROFILE
@@ -1380,21 +1432,17 @@ function updateAccountControls() {
    ================================== */
 
 function openProfileLogin() {
-
   document.getElementById("profileAuthMessage").textContent = "";
 
   document.getElementById("profileAuthModal").style.display = "flex";
 
+  renderProfileTurnstile();
 }
 
-/* ==================================
-   CLOSE LOGIN POPUP
-   ================================== */
-
 function closeProfileLogin() {
-
   document.getElementById("profileAuthModal").style.display = "none";
 
+  resetProfileTurnstile();
 }
 
 /* ==================================
