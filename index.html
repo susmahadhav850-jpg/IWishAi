@@ -802,6 +802,11 @@ footer{text-align:center;color:#777;font-size:11px;padding:30px}
 
 <!-- SUPABASE LIBRARY -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<script
+  src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"
+  defer
+></script>
   
 </head>
 
@@ -1203,8 +1208,12 @@ footer{text-align:center;color:#777;font-size:11px;padding:30px}
       autocomplete="current-password"
     >
 
-    <p id="authMessage" class="empty" aria-live="polite"></p>
+   <div 
+     id="authTurnstile"
+     style="display:flex;justify-content:center;margin:14px 0;min-height:65px;"
+   ></div>
 
+   <p id="authMessage" class="empty" aria-live="polite"></p>
     <div class="modal-actions">
       <button class="secondary" onclick="closeAuthModal()">
         Close
@@ -1265,6 +1274,63 @@ let currentUser = null;
 
 const authMessage = document.getElementById("authMessage");
 
+  const TURNSTILE_SITE_KEY =
+  "0x4AAAAAAG66Hi91uyGvCCvv";
+
+let authCaptchaToken = null;
+let authTurnstileWidgetId = null;
+
+function renderAuthTurnstile() {
+  const container = document.getElementById("authTurnstile");
+
+  if (!window.turnstile) {
+    authMessage.textContent =
+      "Security verification is loading. Please try again.";
+    return;
+  }
+
+  if (authTurnstileWidgetId === null) {
+    authTurnstileWidgetId = window.turnstile.render(
+      container,
+      {
+        sitekey: TURNSTILE_SITE_KEY,
+
+        callback: token => {
+          authCaptchaToken = token;
+          authMessage.textContent = "";
+        },
+
+        "expired-callback": () => {
+          authCaptchaToken = null;
+          authMessage.textContent =
+            "Verification expired. Please verify again.";
+        },
+
+        "error-callback": () => {
+          authCaptchaToken = null;
+          authMessage.textContent =
+            "Verification failed. Please try again.";
+        }
+      }
+    );
+  } else {
+    window.turnstile.reset(authTurnstileWidgetId);
+  }
+
+  authCaptchaToken = null;
+}
+
+function resetAuthTurnstile() {
+  authCaptchaToken = null;
+
+  if (
+    window.turnstile &&
+    authTurnstileWidgetId !== null
+  ) {
+    window.turnstile.reset(authTurnstileWidgetId);
+  }
+}
+  
 /* ==========================================
    AUTHENTICATION UI
    ========================================== */
