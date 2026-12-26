@@ -1335,13 +1335,18 @@ function resetAuthTurnstile() {
    AUTHENTICATION UI
    ========================================== */
 
+
 function openAuthModal() {
   authMessage.textContent = "";
   authModal.classList.add("show");
+
+  renderAuthTurnstile();
 }
 
 function closeAuthModal() {
   authModal.classList.remove("show");
+
+  resetAuthTurnstile();
 }
 
 async function updateAuthUI() {
@@ -1390,35 +1395,38 @@ async function signUp() {
     document.getElementById("authPassword").value;
 
   if (!displayName || !email || !password) {
-    authMessage.textContent =
-      "Please complete all three fields.";
-
+    authMessage.textContent = "Please complete all three fields.";
     return;
   }
 
   if (password.length < 6) {
     authMessage.textContent =
       "Password must contain at least 6 characters.";
-
     return;
   }
 
+  if (!authCaptchaToken) {
+    authMessage.textContent =
+      "Please complete Cloudflare verification first.";
+    return;
+  }
+
+  const captchaToken = authCaptchaToken;
   authMessage.textContent = "Creating your account...";
 
   const { data, error } =
     await supabaseClient.auth.signUp({
-
       email: email,
-
       password: password,
-
       options: {
         data: {
           display_name: displayName
-        }
+        },
+        captchaToken: captchaToken
       }
-
     });
+
+  resetAuthTurnstile();
 
   if (error) {
     authMessage.textContent = error.message;
@@ -1426,20 +1434,13 @@ async function signUp() {
   }
 
   if (data.session) {
-
     currentUser = data.user;
-
     await updateAuthUI();
-
     closeAuthModal();
-
     alert("Welcome to IWishAi! Your account is ready. 🎉");
-
   } else {
-
     authMessage.textContent =
       "Account created! Please check your email and confirm your address before logging in.";
-
   }
 }
 
@@ -1458,20 +1459,30 @@ async function signIn() {
   if (!email || !password) {
     authMessage.textContent =
       "Enter your email and password.";
-
     return;
   }
 
+  if (!authCaptchaToken) {
+    authMessage.textContent =
+      "Please complete Cloudflare verification first.";
+    return;
+  }
+
+  const captchaToken = authCaptchaToken;
   authMessage.textContent = "Logging in...";
 
   const { data, error } =
-    await supabaseClient.auth.signInWithPassword({
+    await supabaseClient.auth.signInWithPassword(
+      {
+        email: email,
+        password: password
+      },
+      {
+        captchaToken: captchaToken
+      }
+    );
 
-      email: email,
-
-      password: password
-
-    });
+  resetAuthTurnstile();
 
   if (error) {
     authMessage.textContent = error.message;
