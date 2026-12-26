@@ -1471,16 +1471,14 @@ async function signIn() {
   const captchaToken = authCaptchaToken;
   authMessage.textContent = "Logging in...";
 
-  const { data, error } =
-    await supabaseClient.auth.signInWithPassword(
-      {
-        email: email,
-        password: password
-      },
-      {
-        captchaToken: captchaToken
-      }
-    );
+const { data, error } =
+  await supabaseClient.auth.signInWithPassword({
+    email: email,
+    password: password,
+    options: {
+      captchaToken: captchaToken
+    }
+  });
 
   resetAuthTurnstile();
 
