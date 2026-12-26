@@ -8,6 +8,11 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
+<script
+  src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"
+  defer
+></script>
+  
 <style>
 * {
   margin: 0;
@@ -633,6 +638,11 @@ body {
       autocomplete="current-password"
     >
 
+    <div
+      id="profileTurnstile"
+      style="display:flex;justify-content:center;margin:14px 0;min-height:65px;"
+    ></div>
+    
     <p
       id="profileAuthMessage"
       style="color:#c084fc;font-size:13px;margin-top:12px;"
