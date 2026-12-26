@@ -1464,35 +1464,37 @@ async function loginFromProfile() {
     document.getElementById("profileLoginSubmit");
 
   if (!email || !password) {
-
     message.textContent = "Enter your email and password.";
-
     return;
-
   }
 
+  if (!profileCaptchaToken) {
+    message.textContent =
+      "Please complete Cloudflare verification first.";
+    return;
+  }
+
+  const captchaToken = profileCaptchaToken;
+
   button.disabled = true;
-
   button.textContent = "Logging in...";
-
   message.textContent = "Connecting to your account...";
 
   try {
 
     const { data, error } =
       await supabaseClient.auth.signInWithPassword({
-
         email: email,
-
-        password: password
-
+        password: password,
+        options: {
+          captchaToken: captchaToken
+        }
       });
 
     if (error) throw error;
 
     currentUser = data.user;
 
-    // Open the authenticated owner's profile.
     window.location.href =
       "profile.html?user=" +
       encodeURIComponent(currentUser.id);
@@ -1503,12 +1505,12 @@ async function loginFromProfile() {
 
   } finally {
 
-    button.disabled = false;
+    resetProfileTurnstile();
 
+    button.disabled = false;
     button.textContent = "Login";
 
   }
-
 }
 
 /* ==================================
