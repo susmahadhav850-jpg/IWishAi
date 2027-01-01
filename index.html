@@ -1598,12 +1598,11 @@ supabaseClient.auth.onAuthStateChange(
   }
 );
 
-
 /* ==========================================
    LOAD AND DISPLAY COMMUNITY ARTWORKS
    ========================================== */
 
-function createCommunityArtworkCard(artwork) {
+function createCommunityArtworkCard(artwork, creatorProfile = null) {
 
   const card = document.createElement("article");
   card.className = "art-card";
@@ -1620,16 +1619,42 @@ function createCommunityArtworkCard(artwork) {
   const artist = document.createElement("div");
   artist.className = "artist";
 
+  const profileUrl =
+    "profile.html?user=" + encodeURIComponent(artwork.user_id);
+
   const avatar = document.createElement("img");
-  avatar.src = "https://i.pravatar.cc/80?img=47";
-  avatar.alt = "Artist";
+  avatar.src = creatorProfile?.avatar_url ||
+    "https://i.pravatar.cc/80?img=47";
+  avatar.alt = "Open creator profile";
+  avatar.title = "View creator profile";
+  avatar.style.cursor = "pointer";
+
+  const openCreatorProfile = () => {
+    window.location.href = profileUrl;
+  };
+
+  avatar.addEventListener("click", openCreatorProfile);
+
+  avatar.addEventListener("keydown", event => {
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      openCreatorProfile();
+    }
+  });
 
   const artistName = document.createElement("span");
-  artistName.textContent = "IWishAi Creator";
+  artistName.textContent =
+    creatorProfile?.display_name ||
+    creatorProfile?.username ||
+    "IWishAi Creator";
+
+  artistName.style.cursor = "pointer";
+  artistName.addEventListener("click", openCreatorProfile);
 
   const prompt = document.createElement("p");
   prompt.className = "prompt";
-  prompt.textContent = artwork.prompt || artwork.title || "Community artwork";
+  prompt.textContent =
+    artwork.prompt || artwork.title || "Community artwork";
 
   const actions = document.createElement("div");
   actions.className = "card-actions";
@@ -1647,7 +1672,8 @@ function createCommunityArtworkCard(artwork) {
   const fullPrompt = document.createElement("p");
   fullPrompt.className = "full-prompt";
   fullPrompt.hidden = true;
-  fullPrompt.textContent = artwork.prompt || artwork.title || "";
+  fullPrompt.textContent =
+    artwork.prompt || artwork.title || "";
 
   artist.append(avatar, artistName);
   actions.append(likeButton, promptButton);
@@ -1656,7 +1682,6 @@ function createCommunityArtworkCard(artwork) {
 
   return card;
 }
-
 
 /* ==========================================
    FETCH PUBLISHED ARTWORKS
@@ -1691,10 +1716,37 @@ async function loadCommunityArtworks() {
     return;
   }
 
+  // Load creator details for artwork cards.
+  const creatorIds = [
+    ...new Set(data.map(item => item.user_id).filter(Boolean))
+  ];
+
+  let creatorProfiles = new Map();
+
+  if (creatorIds.length) {
+    const { data: profiles, error: profilesError } =
+      await supabaseClient
+        .from("profiles")
+        .select("id, username, display_name, avatar_url")
+        .in("id", creatorIds);
+
+    if (profilesError) {
+      console.error("Creator profile lookup error:", profilesError);
+    } else {
+      creatorProfiles = new Map(
+        (profiles || []).map(profile => [profile.id, profile])
+      );
+    }
+  }
+
   // Insert oldest first so newest appears at the top.
   [...data].reverse().forEach(artwork => {
 
-    const card = createCommunityArtworkCard(artwork);
+    const creatorProfile =
+      creatorProfiles.get(artwork.user_id) || null;
+
+    const card =
+      createCommunityArtworkCard(artwork, creatorProfile);
 
     gallery.prepend(card);
 
